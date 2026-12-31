@@ -1,0 +1,44 @@
+{
+  "title": "AI Studio Toolkit",
+  "always_ignore": [
+    "**/*.png",
+    "**/*.svg",
+    "_metadata/**"
+  ],
+  "categories": [
+    {
+      "id": "extension",
+      "title": "aistudio-toolkit: расширение и документация",
+      "patterns": [
+        "manifest.json",
+        "background.js",
+        "content.js",
+        "interceptor.js",
+        "rules.json",
+        "styles.css",
+        "README.md",
+        "LICENSE",
+        ".gitignore"
+      ],
+      "default": false,
+      "description": "Расширение Chrome Manifest V3 для Google AI Studio: навигатор, лимиты, ускорение и экспорт ZIP",
+      "tags": [
+        "project",
+        "code"
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "aistudio-toolkit: тесты",
+      "patterns": [
+        "test_toolkit.js"
+      ],
+      "default": false,
+      "description": "Автономные unit-тесты Node.js для AI Studio Toolkit",
+      "tags": [
+        "project",
+        "tests"
+      ]
+    }
+  ]
+}

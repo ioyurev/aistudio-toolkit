@@ -1,0 +1,1033 @@
+/* styles.css — стилизация AI Studio Toolkit */
+
+#ais-tk-root {
+  all: initial;
+  font-family: 'Google Sans', Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  z-index: 999999;
+}
+
+/* Плавающая кнопка-бейдж */
+.ais-tk-badge {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #1e1f20;
+  color: #e3e3e3;
+  border: 1px solid #444746;
+  border-radius: 28px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: grab;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 999999;
+  user-select: none;
+}
+
+.ais-tk-badge.ais-tk-dragging {
+  cursor: grabbing !important;
+  transition: none !important;
+  transform: none !important;
+  opacity: 0.92;
+}
+
+.ais-tk-badge:hover {
+  background-color: #2b2c2f;
+  border-color: #8ab4f8;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.ais-tk-badge-icon {
+  font-size: 15px;
+}
+
+.ais-tk-badge-count {
+  background-color: #0842a0;
+  color: #d3e3fd;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 12px;
+  min-width: 14px;
+  text-align: center;
+}
+
+/* Маркер исчерпанного суточного лимита текущей модели */
+.ais-tk-daily-badge {
+  background-color: #8c1d18;
+  color: #ffd7d5;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 12px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.ais-tk-daily-badge[hidden] {
+  display: none;
+}
+
+/* Модальное окно поиска */
+.ais-tk-modal {
+  position: fixed;
+  top: 70px;
+  right: 24px;
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  max-height: min(640px, calc(100vh - 32px));
+  background-color: #1e1f20;
+  border: 1px solid #444746;
+  border-radius: 16px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000000;
+  overflow: hidden;
+  animation: ais-tk-fade-in 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.ais-tk-modal.ais-tk-hidden {
+  display: none !important;
+}
+
+@keyframes ais-tk-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ais-tk-modal.ais-tk-dragging {
+  transition: none !important;
+  user-select: none !important;
+}
+
+.ais-tk-modal.ais-tk-dragging .ais-tk-modal-header {
+  cursor: grabbing !important;
+}
+
+.ais-tk-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid #333538;
+  cursor: grab;
+  user-select: none;
+}
+
+.ais-tk-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e3e3e3;
+}
+
+.ais-tk-header-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ais-tk-icon-btn {
+  background: transparent;
+  border: none;
+  color: #c4c7c5;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: all 0.15s;
+}
+
+.ais-tk-icon-btn:hover {
+  background-color: #333538;
+  color: #ffffff;
+}
+
+.ais-tk-error-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background-color: rgba(242, 139, 130, 0.16);
+  border-bottom: 1px solid rgba(242, 139, 130, 0.55);
+  color: #f28b82;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ais-tk-error-banner[hidden],
+.ais-tk-tab-panel[hidden],
+.ais-tk-search-clear[hidden],
+.ais-tk-scan-cancel-btn[hidden],
+.ais-tk-tab-dot[hidden] {
+  display: none !important;
+}
+
+.ais-tk-error-banner-close {
+  background: transparent;
+  border: none;
+  color: #f28b82;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ais-tk-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid #333538;
+  background-color: #191a1c;
+}
+
+.ais-tk-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #9aa0a6;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.ais-tk-tab-btn:hover {
+  color: #e3e3e3;
+}
+
+.ais-tk-tab-btn.is-active {
+  color: #8ab4f8;
+  border-bottom-color: #8ab4f8;
+}
+
+.ais-tk-tab-dot {
+  color: #fdd663;
+  font-size: 10px;
+}
+
+.ais-tk-tab-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ais-tk-search-wrap {
+  position: relative;
+  padding: 10px 14px;
+  border-bottom: 1px solid #333538;
+}
+
+.ais-tk-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #131314;
+  border: 1px solid #444746;
+  border-radius: 8px;
+  padding: 8px 30px 8px 12px;
+  color: #f1f3f4;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.ais-tk-search-input:focus {
+  border-color: #8ab4f8;
+  box-shadow: 0 0 0 1px #8ab4f8;
+}
+
+.ais-tk-search-input::placeholder {
+  color: #8e918f;
+}
+
+.ais-tk-search-clear {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #9aa0a6;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+
+.ais-tk-search-clear:hover {
+  color: #ffffff;
+  background-color: #2b2c2f;
+}
+
+.ais-tk-kind-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px 4px;
+  background-color: #191a1c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.ais-tk-kind-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background-color: rgba(138, 180, 248, 0.14);
+  color: #8ab4f8;
+}
+
+.ais-tk-kind-tag.is-message {
+  background-color: rgba(196, 199, 197, 0.1);
+  color: #9aa0a6;
+}
+
+.ais-tk-files-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  background-color: #191a1c;
+  border-bottom: 1px solid #333538;
+}
+
+.ais-tk-filter-pills,
+.ais-tk-sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ais-tk-pill-btn,
+.ais-tk-sort-dir-btn,
+.ais-tk-sort-select,
+.ais-tk-rescan-btn,
+.ais-tk-scan-cancel-btn {
+  background-color: #242628;
+  border: 1px solid #3c4043;
+  border-radius: 6px;
+  color: #c4c7c5;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.ais-tk-pill-btn.is-active {
+  background-color: rgba(138, 180, 248, 0.16);
+  border-color: #8ab4f8;
+  color: #8ab4f8;
+}
+
+.ais-tk-sort-select {
+  padding: 3px 6px;
+  outline: none;
+}
+
+.ais-tk-scan-cancel-btn {
+  color: #f28b82;
+  border-color: rgba(242, 139, 130, 0.6);
+}
+
+.ais-tk-progress-bar {
+  background-color: #0842a0;
+  color: #d3e3fd;
+  font-size: 11px;
+  padding: 4px 14px;
+  text-align: center;
+}
+
+.ais-tk-list {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  flex: 1 1 auto;
+  min-height: 200px;
+  padding: 4px 0;
+}
+
+.ais-tk-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ais-tk-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ais-tk-list::-webkit-scrollbar-thumb {
+  background: #444746;
+  border-radius: 4px;
+}
+
+.ais-tk-files-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  background-color: #161718;
+  border-top: 1px solid #333538;
+  font-size: 11px;
+  color: #9aa0a6;
+}
+
+.ais-tk-files-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ais-tk-card {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 0;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.ais-tk-card:hover,
+.ais-tk-card.selected {
+  background-color: #2b2c2f;
+}
+
+.ais-tk-card.is-active {
+  background-color: rgba(138, 180, 248, 0.1);
+  border-left-color: #8ab4f8;
+}
+
+.ais-tk-card-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 4px 9px 11px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.ais-tk-card-tokens-col {
+  flex: 0 0 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  color: #8ab4f8;
+  text-align: right;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.ais-tk-card-delete-btn {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #8e918f;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.ais-tk-card-delete-btn:hover:not(:disabled) {
+  background-color: rgba(242, 139, 130, 0.14);
+  border-color: rgba(242, 139, 130, 0.55);
+  color: #f28b82;
+}
+
+.ais-tk-card-delete-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ais-tk-badge:focus-visible,
+.ais-tk-tab-btn:focus-visible,
+.ais-tk-card:focus-visible,
+.ais-tk-pill-btn:focus-visible,
+.ais-tk-sort-dir-btn:focus-visible,
+.ais-tk-sort-select:focus-visible,
+.ais-tk-rescan-btn:focus-visible,
+.ais-tk-icon-btn:focus-visible,
+.ais-tk-zip-btn:focus-visible,
+.ais-tk-compat-btn:focus-visible {
+  outline: 2px solid #8ab4f8;
+  outline-offset: -2px;
+}
+
+.ais-tk-card-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background-color: #282a2d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.ais-tk-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ais-tk-card-icon span {
+  font-size: 17px;
+  color: #8ab4f8;
+}
+
+.ais-tk-card-info {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.ais-tk-card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f1f3f4;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.ais-tk-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.ais-tk-role-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background-color: rgba(196, 199, 197, 0.14);
+  color: #c4c7c5;
+}
+
+.ais-tk-role-tag.is-model {
+  background-color: rgba(129, 201, 149, 0.14);
+  color: #81c995;
+}
+
+.ais-tk-token-tag {
+  font-size: 11px;
+  color: #8ab4f8;
+  background-color: rgba(138, 180, 248, 0.12);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.ais-tk-time-tag,
+.ais-tk-dom-tag {
+  font-size: 10px;
+  color: #8e918f;
+}
+
+.ais-tk-dom-tag.is-live {
+  color: #81c995;
+}
+
+/* Пустое состояние */
+.ais-tk-empty {
+  padding: 30px 16px;
+  text-align: center;
+  color: #8e918f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ais-tk-rescan-btn-inline {
+  margin-top: 10px;
+  background-color: #131314;
+  color: #8ab4f8;
+  border: 1px solid #444746;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ais-tk-rescan-btn-inline:hover {
+  background-color: #282a2d;
+  border-color: #8ab4f8;
+}
+
+/* Блок счётчиков лимитов Gemini API */
+.ais-tk-rate-limits {
+  background-color: #1b1c1d;
+  border-top: 1px solid #333538;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ais-tk-rl-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #c4c7c5;
+}
+
+.ais-tk-daily-title {
+  color: #e3e3e3;
+}
+
+.ais-tk-rl-reset {
+  font-size: 10px;
+  color: #8e918f;
+  background-color: #242628;
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid #3c4043;
+}
+
+.ais-tk-daily-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.ais-tk-daily-empty {
+  font-size: 12px;
+  color: #9aa0a6;
+  padding: 8px 2px;
+}
+
+.ais-tk-daily-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background-color: #242628;
+  border: 1px solid rgba(242, 139, 130, 0.45);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.ais-tk-daily-row.is-current {
+  border-color: #f28b82;
+  background-color: rgba(242, 139, 130, 0.14);
+}
+
+.ais-tk-daily-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #f1f3f4;
+  font-weight: 500;
+}
+
+.ais-tk-daily-slug {
+  font-size: 10px;
+  color: #9aa0a6;
+  font-family: monospace;
+}
+
+.ais-tk-daily-timer {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f28b82;
+  white-space: nowrap;
+}
+
+.ais-tk-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: #1b1c1d;
+  border-top: 1px solid #333538;
+}
+
+.ais-tk-export-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #c4c7c5;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ais-tk-export-toggle input {
+  accent-color: #8ab4f8;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ais-tk-zip-btn {
+  background-color: #242628;
+  border: 1px solid #3c4043;
+  border-radius: 6px;
+  color: #8ab4f8;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.ais-tk-zip-btn:hover:not(:disabled) {
+  background-color: #282a2d;
+  border-color: #8ab4f8;
+}
+
+.ais-tk-zip-btn.is-cancelling {
+  color: #f28b82;
+  border-color: rgba(242, 139, 130, 0.65);
+  background-color: rgba(242, 139, 130, 0.14);
+}
+
+/* Блоки переключателей оптимизации производительности и фоновых уведомлений */
+.ais-tk-perf-box,
+.ais-tk-alert-box {
+  background-color: #1b1c1d;
+  border-top: 1px solid #333538;
+  padding: 7px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ais-tk-perf-header {
+  font-size: 10px;
+  font-weight: 600;
+  color: #c4c7c5;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.ais-tk-perf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+
+.ais-tk-perf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #c4c7c5;
+  cursor: pointer;
+  user-select: none;
+  min-width: 0;
+}
+
+.ais-tk-perf-toggle.is-wide {
+  grid-column: 1 / -1;
+}
+
+.ais-tk-perf-toggle input {
+  accent-color: #8ab4f8;
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.ais-tk-perf-toggle span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Футер модального окна */
+.ais-tk-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background-color: #161718;
+  border-top: 1px solid #333538;
+  font-size: 11px;
+}
+
+.ais-tk-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ais-tk-compat-badge {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ais-tk-compat-btn {
+  background: transparent;
+  border: 1px solid #444746;
+  border-radius: 6px;
+  color: #c4c7c5;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ais-tk-compat-btn.ok {
+  color: #81c995;
+  border-color: rgba(129, 201, 149, 0.45);
+}
+
+.ais-tk-compat-btn.warn {
+  color: #fdd663;
+  border-color: rgba(253, 214, 99, 0.55);
+}
+
+.ais-tk-compat-btn.error {
+  color: #f28b82;
+  border-color: rgba(242, 139, 130, 0.65);
+}
+
+.ais-tk-compat-btn:hover {
+  background-color: #282a2d;
+}
+
+.ais-tk-compat-panel {
+  background-color: #191a1c;
+  border-top: 1px solid #333538;
+  padding: 8px 14px;
+  font-size: 11px;
+  color: #e3e3e3;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.ais-tk-compat-panel-head {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.ais-tk-compat-issues {
+  margin: 0 0 8px;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ais-tk-compat-issue.is-error {
+  color: #f28b82;
+}
+
+.ais-tk-compat-issue.is-warn {
+  color: #fdd663;
+}
+
+.ais-tk-compat-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ais-tk-compat-copy-btn {
+  background-color: #242628;
+  border: 1px solid #444746;
+  border-radius: 6px;
+  color: #8ab4f8;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.ais-tk-compat-copy-btn:hover {
+  border-color: #8ab4f8;
+}
+
+/* Всплывающие уведомления (Toast) */
+.ais-tk-toast {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  background-color: #e2e2e5;
+  color: #191c1d;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.25s ease;
+  pointer-events: none;
+  z-index: 1000001;
+}
+
+.ais-tk-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Анимация подсветки целевого сообщения при переходе */
+.ais-tk-pulse-highlight {
+  animation: ais-tk-pulse-frame 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+@keyframes ais-tk-pulse-frame {
+  0% {
+    outline: 3px solid #8ab4f8;
+    background-color: rgba(138, 180, 248, 0.18) !important;
+  }
+  40% {
+    outline: 3px solid #8ab4f8;
+    background-color: rgba(138, 180, 248, 0.12) !important;
+  }
+  100% {
+    outline: 3px solid transparent;
+    background-color: transparent !important;
+  }
+}
+
+/* =========================================================
+   Оптимизация производительности больших чатов в AI Studio
+   ========================================================= */
+
+/* Аппаратная изоляция сообщений в режиме набора текста:
+   Активируется только по реальному вводу в поле промпта (html.ais-input-mode).
+   Изолируется весь список (.ais-cv-offscreen), включая неотрисованные болванки,
+   с измеренной текущей высотой (--ais-turn-h). Без этого полный Layout при вводе
+   стоит ~100 мс на клавишу; с изоляцией — 10–18 мс. Во время холодной загрузки
+   и скролла правило неактивно, поэтому виртуализатор AI Studio не конфликтует
+   с content-visibility (иначе — 99,9 с принудительного reflow и CLS 10–14). */
+html.ais-input-mode ms-chat-turn.ais-cv-offscreen {
+  content-visibility: auto !important;
+  contain-intrinsic-size: auto var(--ais-turn-h, 600px) !important;
+  contain: layout style !important;
+}
+
+/* Стабилизация автоскролла при подгрузке длинной истории (90+ сообщений) */
+ms-autoscroll-container,
+.chat-session-content {
+  overflow-anchor: auto !important;
+}
+
+/* Изоляция тяжёлых узлов синтаксиса и формул */
+ms-code-block,
+ms-katex {
+  contain: content !important;
+}
+
+/* Изоляция поля ввода от layout thrashing */
+ms-prompt-box {
+  contain: layout style !important;
+}
+
+/* Турбо-фокус: скрытие содержимого старых ходов за пределами активного окна
+   при сохранении заглушки высоты внутри .virtual-scroll-container */
+ms-chat-turn.ais-tc-hidden .turn-content {
+  display: none !important;
+}
+
+/* Исключение скрытых узлов внутри свёрнутых блоков рассуждений */
+html.ais-opt-collapsed-thoughts ms-agent-activity-steps .collapsible-wrapper:not(.expanded) {
+  display: none !important;
+}
+
+/* Точечное упрощение тяжёлых визуальных эффектов сайта без универсального * */
+html.ais-opt-visual .banner-and-app-container,
+html.ais-opt-visual ms-header,
+html.ais-opt-visual .dragging-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.ais-opt-visual ms-chat-turn ms-code-block .container {
+  box-shadow: none !important;
+}
+
+html.ais-opt-visual .promo-card-wrapper {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+html.ais-opt-visual ms-chat-turn .actions.hover-or-edit,
+html.ais-opt-visual ms-chat-turn .actions-container,
+html.ais-opt-visual ms-chat-turn .turn-action-strip,
+html.ais-opt-visual ms-chat-turn button.ms-button-borderless,
+html.ais-opt-visual ms-chat-turn mat-expansion-panel,
+html.ais-opt-visual ms-chat-turn mat-expansion-panel-header,
+html.ais-opt-visual ms-chat-turn .mat-expansion-indicator,
+html.ais-opt-visual ms-chat-turn .mat-expansion-panel-content-wrapper,
+html.ais-opt-visual ms-chat-turn .mat-expansion-panel-content,
+html.ais-opt-visual ms-chat-turn .collapsible-wrapper {
+  transition-duration: 0.01ms !important;
+}
+
+/* Возврат панели кнопок управления сообщением/файлом наверх хода и выравнивание справа */
+html.ais-opt-top-actions ms-chat-turn .chat-turn-container > .turn-action-strip {
+  order: -1 !important;
+}
+
+html.ais-opt-top-actions ms-chat-turn .chat-turn-container.model > .turn-action-strip {
+  justify-content: flex-end !important;
+  margin-left: 0 !important;
+  margin-right: -6px !important;
+}
+
+html.ais-opt-top-actions ms-chat-turn .chat-turn-container.model > .turn-action-strip > .turn-action-strip-meta {
+  order: -1 !important;
+}
+
+/* Скрытие встроенного баннера апгрейда при дневном лимите */
+html.ais-opt-hide-upgrade ms-upgrade-options-callout {
+  display: none !important;
+}
+
+/* Скрытие встроенной подсказки Enable URL Context */
+html.ais-opt-hide-url-nudge ms-urlcontext-nudge {
+  display: none !important;
+}
+
+/* Скрытие статического дисклеймера внизу ленты */
+ms-hallucinations-disclaimer {
+  display: none !important;
+}
+
