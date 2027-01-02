@@ -865,11 +865,14 @@
       !selected ||
       (promptId && !selected.matchedPromptId) ||
       staleAfterUpdate ||
-      (domTurnCount > 0 && selected.state.totalChunks < domTurnCount);
+      (domTurnCount > 0 && selected.state.totalChunks !== domTurnCount);
 
     if (needsRefresh && lastResolveRequest) {
       await replayResolveDriveResource(promptId);
       selected = selectBestChatState(promptBodies, pathname);
+    }
+    if (selected && promptId && !selected.matchedPromptId) {
+      return null;
     }
     return selected;
   };
@@ -1658,11 +1661,23 @@
       );
     });
 
-    window.addEventListener('ais-tk:attachment-names-request', () => {
-      const selected = selectBestChatState(promptBodies, window.location.pathname);
+    window.addEventListener('ais-tk:invalidate-chat-state', () => {
+      staleAfterUpdate = true;
+    });
+
+    window.addEventListener('ais-tk:attachment-names-request', async (event) => {
+      let opts = {};
+      try {
+        opts = JSON.parse(event.detail || '{}') || {};
+      } catch (_) {
+        opts = {};
+      }
+      const domTurnCount = Number(opts.domTurnCount) || 0;
+      const selected = await ensureFreshChatState(domTurnCount);
       const payload = selected
         ? {
             ok: true,
+            promptResourceId: selected.state.promptResourceId || '',
             totalChunks: selected.state.totalChunks,
             model: selected.state.model || '',
             latestError: selected.state.latestError || null,
@@ -1681,7 +1696,7 @@
             }),
             turns: buildTurnsSummary(selected.state)
           }
-        : { ok: false, totalChunks: 0, fileChunks: [], turns: [] };
+        : { ok: false, stale: true, totalChunks: 0, fileChunks: [], turns: [] };
       window.dispatchEvent(
         new CustomEvent('ais-tk:attachment-names-ready', { detail: JSON.stringify(payload) })
       );

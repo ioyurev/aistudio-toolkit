@@ -435,6 +435,45 @@ async function main() {
     );
     assert.equal(shiftedMap.get('t2'), 'second.md');
 
+    // Несовпадающий токен при сдвиге после удалений НЕ должен привязываться вслепую по индексу
+    const noBlindMap = content.matchDomTurnsToFileChunks(
+      [{ turnId: 't_wrong', tokens: 999, domName: 'Generated File' }],
+      [{ chunkIndex: 0, name: 'old.md', tokens: 111 }],
+      5,
+      5
+    );
+    assert.equal(noBlindMap.size, 0);
+
+    // Точное сопоставление слота API -> DOM turnId при сдвиге индексов и дублях
+    const slotMap = content.matchApiFilesToSlotTurnIds(
+      [
+        { turnId: 'dom-5', tokens: 6196, domName: 'thermo_miscibility_legacy.py' },
+        { turnId: 'dom-69', tokens: 2925, domName: 'QUARTO_PANDOC_KB.md' }
+      ],
+      [
+        { name: 'SKILL.md', tokens: 908 },
+        { name: 'QUARTO_PANDOC_KB.md', tokens: 2925 },
+        { name: 'thermo_miscibility_legacy.py', tokens: 6196 }
+      ]
+    );
+    assert.equal(slotMap.has(0), false, 'SKILL.md без совпадения не должен привязываться к чужому ходу');
+    assert.equal(slotMap.get(1), 'dom-69');
+    assert.equal(slotMap.get(2), 'dom-5');
+
+    // findMessageTurnElement не падает на чужой turnIndex, если preview не найден в DOM
+    const fakeTurns = [
+      { classList: { contains: () => false }, textContent: 'Другой текст' },
+      { classList: { contains: () => false }, textContent: 'Нужное сообщение' }
+    ];
+    assert.equal(
+      content.findMessageTurnElement({ role: 'User', turnIndex: 0, preview: 'Отсутствует' }, fakeTurns),
+      null
+    );
+    assert.equal(
+      content.findMessageTurnElement({ role: 'User', turnIndex: 0, preview: 'Нужное сообщение' }, fakeTurns),
+      fakeTurns[1]
+    );
+
     const healthyDom = content.evaluateDomCompatibility(makeFakeDoc(), '/u/1/prompts/P1');
     assert.equal(healthyDom.isChatPage, true);
     assert.equal(healthyDom.issues.length, 0);

@@ -21,18 +21,14 @@
     return clean ? parseInt(clean[0], 10) : 0;
   }
 
-  function matchDomTurnsToFileChunks(domTurnsMeta, apiFileChunks, apiTotalChunks, domTotalTurns) {
+  function isGenericPlaceholderName(name) {
+    const clean = String(name || '').trim().toLowerCase();
+    return !clean || clean === 'файл без имени' || clean.startsWith('generated file');
+  }
+
+  function matchDomTurnsToFileChunks(domTurnsMeta, apiFileChunks, _apiTotalChunks, _domTotalTurns) {
     const mapping = new Map();
     if (!Array.isArray(domTurnsMeta) || !Array.isArray(apiFileChunks) || apiFileChunks.length === 0) {
-      return mapping;
-    }
-
-    if (domTotalTurns === apiTotalChunks && domTurnsMeta.length === apiFileChunks.length) {
-      for (let i = 0; i < domTurnsMeta.length; i++) {
-        if (apiFileChunks[i]?.name && domTurnsMeta[i]?.turnId) {
-          mapping.set(domTurnsMeta[i].turnId, apiFileChunks[i].name);
-        }
-      }
       return mapping;
     }
 
@@ -40,45 +36,117 @@
     for (let i = 0; i < domTurnsMeta.length && apiIdx < apiFileChunks.length; i++) {
       const domItem = domTurnsMeta[i];
       if (!domItem || !domItem.turnId) continue;
-      const domTok = domItem.tokens || 0;
-      if (domTok > 0) {
-        let matchedAt = -1;
+      const domTok = Number(domItem.tokens) || 0;
+      const domName = String(domItem.domName || '').trim().toLowerCase();
+      const hasRealDomName = domName && !isGenericPlaceholderName(domName);
+
+      let matchedAt = -1;
+      if (hasRealDomName && domTok > 0) {
         for (let j = apiIdx; j < apiFileChunks.length; j++) {
-          if (apiFileChunks[j].tokens === domTok) {
+          const fc = apiFileChunks[j];
+          if (fc && fc.tokens === domTok && String(fc.name || '').trim().toLowerCase() === domName) {
             matchedAt = j;
             break;
           }
         }
-        if (matchedAt !== -1) {
-          if (apiFileChunks[matchedAt].name) mapping.set(domItem.turnId, apiFileChunks[matchedAt].name);
-          apiIdx = matchedAt + 1;
-          continue;
+      }
+      if (matchedAt === -1 && domTok > 0) {
+        for (let j = apiIdx; j < apiFileChunks.length; j++) {
+          if (apiFileChunks[j] && apiFileChunks[j].tokens === domTok) {
+            matchedAt = j;
+            break;
+          }
         }
       }
-      if (domTurnsMeta.length === apiFileChunks.length && apiFileChunks[i]?.name) {
-        mapping.set(domItem.turnId, apiFileChunks[i].name);
-        apiIdx = i + 1;
+      if (matchedAt === -1 && hasRealDomName) {
+        for (let j = apiIdx; j < apiFileChunks.length; j++) {
+          if (apiFileChunks[j] && String(apiFileChunks[j].name || '').trim().toLowerCase() === domName) {
+            matchedAt = j;
+            break;
+          }
+        }
+      }
+
+      if (matchedAt !== -1) {
+        if (apiFileChunks[matchedAt].name) mapping.set(domItem.turnId, apiFileChunks[matchedAt].name);
+        apiIdx = matchedAt + 1;
       }
     }
     return mapping;
   }
 
+  function matchApiFilesToSlotTurnIds(domTurnsMeta, apiFiles) {
+    const slotToTurn = new Map();
+    if (!Array.isArray(domTurnsMeta) || !Array.isArray(apiFiles) || apiFiles.length === 0) {
+      return slotToTurn;
+    }
+    const usedTurnIds = new Set();
+    const domByTok = new Map();
+    const domByName = new Map();
+    for (let i = 0; i < domTurnsMeta.length; i++) {
+      const dm = domTurnsMeta[i];
+      if (!dm || !dm.turnId) continue;
+      const tok = Number(dm.tokens) || 0;
+      if (tok > 0) {
+        if (!domByTok.has(tok)) domByTok.set(tok, []);
+        domByTok.get(tok).push(dm);
+      }
+      const nm = String(dm.domName || '').trim().toLowerCase();
+      if (nm && !isGenericPlaceholderName(nm)) {
+        if (!domByName.has(nm)) domByName.set(nm, []);
+        domByName.get(nm).push(dm);
+      }
+    }
+
+    for (let idx = 0; idx < apiFiles.length; idx++) {
+      const af = apiFiles[idx];
+      if (!af) continue;
+      const aTok = Number(af.tokens) || 0;
+      const aName = String(af.name || '').trim().toLowerCase();
+      let pick = null;
+      if (aTok > 0 && aName && !isGenericPlaceholderName(aName)) {
+        const cands = (domByTok.get(aTok) || []).filter(
+          (d) => !usedTurnIds.has(d.turnId) && String(d.domName || '').trim().toLowerCase() === aName
+        );
+        if (cands.length === 1) pick = cands[0];
+      }
+      if (!pick && aTok > 0) {
+        const cands = (domByTok.get(aTok) || []).filter((d) => !usedTurnIds.has(d.turnId));
+        if (cands.length === 1) pick = cands[0];
+      }
+      if (!pick && aName && !isGenericPlaceholderName(aName)) {
+        const cands = (domByName.get(aName) || []).filter((d) => !usedTurnIds.has(d.turnId));
+        if (cands.length === 1) pick = cands[0];
+      }
+      if (pick) {
+        slotToTurn.set(idx, pick.turnId);
+        usedTurnIds.add(pick.turnId);
+      }
+    }
+    return slotToTurn;
+  }
+
   function applyApiNamesToRegistry() {
-    if (typeof document === 'undefined' || !lastApiFileMeta.fileChunks.length) return;
+    if (typeof document === 'undefined' || (!lastApiFileMeta.fileChunks.length && !apiFilesList.length)) return;
     const domTotalTurns = document.querySelectorAll('ms-chat-turn').length;
-    const nonTextTurns = Array.from(
-      document.querySelectorAll('ms-chat-turn:not(.text-chunk-host):not(.tool-activity-host)')
+    const fileTurns = Array.from(document.querySelectorAll('ms-chat-turn')).filter(
+      (turn) => turn && turn.id && (fileRegistry.has(turn.id) || turn.querySelector('ms-file-chunk, .file-chunk-container'))
     );
-    const domTurnsMeta = nonTextTurns.map((turn) => {
+    const domTurnsMeta = fileTurns.map((turn) => {
       const existing = fileRegistry.get(turn.id);
       const tokEl = turn.querySelector('.token-count');
       const tok = existing ? parseNumericTokens(existing.tokens) : parseNumericTokens(tokEl?.textContent);
-      return { turnId: turn.id, tokens: tok };
+      return {
+        turnId: turn.id,
+        tokens: tok,
+        domName: existing ? existing.domName : ''
+      };
     });
 
+    const sourceChunks = apiFilesList.length > 0 ? apiFilesList : lastApiFileMeta.fileChunks;
     const mapped = matchDomTurnsToFileChunks(
       domTurnsMeta,
-      lastApiFileMeta.fileChunks,
+      sourceChunks,
       lastApiFileMeta.totalChunks,
       domTotalTurns
     );
@@ -94,10 +162,11 @@
       }
     });
 
-    for (let i = 0; i < nonTextTurns.length && i < lastApiFileMeta.fileChunks.length; i++) {
-      const t = nonTextTurns[i];
-      if (t && t.id) slotTurnIdMap.set(i, t.id);
-    }
+    slotTurnIdMap.clear();
+    const verifiedSlots = matchApiFilesToSlotTurnIds(domTurnsMeta, sourceChunks);
+    verifiedSlots.forEach((turnId, slotIdx) => {
+      slotTurnIdMap.set(slotIdx, turnId);
+    });
 
     if (changed) renderList(getSearchQuery());
   }
@@ -157,8 +226,41 @@
         }
       } catch (_) {}
     };
+    const domTurnCount = typeof document !== 'undefined' ? document.querySelectorAll('ms-chat-turn').length : 0;
     window.addEventListener('ais-tk:attachment-names-ready', onNamesReady);
-    window.dispatchEvent(new CustomEvent('ais-tk:attachment-names-request'));
+    window.dispatchEvent(
+      new CustomEvent('ais-tk:attachment-names-request', {
+        detail: JSON.stringify({ domTurnCount })
+      })
+    );
+  }
+
+  let deleteResyncTimer = null;
+  function scheduleApiResyncAfterDelete() {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('ais-tk:invalidate-chat-state'));
+    if (deleteResyncTimer !== null) clearTimeout(deleteResyncTimer);
+    deleteResyncTimer = setTimeout(() => {
+      deleteResyncTimer = null;
+      requestFullFilesFromApi();
+    }, 450);
+  }
+
+  function resetChatState() {
+    fileRegistry.clear();
+    apiNameByTurnId.clear();
+    slotTurnIdMap.clear();
+    lastApiFileMeta = { totalChunks: 0, fileChunks: [] };
+    apiFilesList = [];
+    apiTurnsList = [];
+    activeSelectedFileKey = '';
+    turboPinnedTurnId = '';
+    if (deleteResyncTimer !== null) {
+      clearTimeout(deleteResyncTimer);
+      deleteResyncTimer = null;
+    }
+    updateUiBadge();
+    renderList('');
   }
 
   let filesResolveInProgress = false;
@@ -1582,17 +1684,17 @@
                 if (!needsGenCheck && isGenStatusNode(node)) needsGenCheck = true;
                 if (node.matches?.('ms-chat-turn')) {
                   needsTurbo = true;
-                  if (fileRegistry.has(node.id)) {
-                    fileRegistry.delete(node.id);
-                    needsPrune = true;
-                  }
+                  needsPrune = true;
+                  fileRegistry.delete(node.id);
+                  apiNameByTurnId.delete(node.id);
+                  slotTurnIdMap.clear();
                 } else if (node.querySelector?.('ms-chat-turn')) {
                   needsTurbo = true;
+                  needsPrune = true;
+                  slotTurnIdMap.clear();
                   node.querySelectorAll('ms-chat-turn').forEach((t) => {
-                    if (fileRegistry.has(t.id)) {
-                      fileRegistry.delete(t.id);
-                      needsPrune = true;
-                    }
+                    fileRegistry.delete(t.id);
+                    apiNameByTurnId.delete(t.id);
                   });
                 }
               }
@@ -1631,8 +1733,10 @@
         }
         if (needsTurbo || needsScan || needsGenCheck) scheduleGenerationDomCheck();
         if (needsPrune) {
+          applyApiNamesToRegistry();
           updateUiBadge();
           renderList(getSearchQuery());
+          scheduleApiResyncAfterDelete();
         } else if (needsScan) {
           scheduleIdleScan();
         }
@@ -1645,9 +1749,8 @@
     const pathChanged = currentPath !== lastKnownPathname;
     if (pathChanged) {
       lastKnownPathname = currentPath;
-      turboPinnedTurnId = '';
+      resetChatState();
       exitInputMode();
-      pruneMissingTurns();
       applySpellcheckSetting(!!perfPrefs.disableSpellcheck);
       handleAlertPathnameChange(currentPath);
       compatAutoRetries = 0;
@@ -1698,6 +1801,33 @@
   // 4. Навигация к выбранному файлу
   // ==========================================
 
+  function scrollTurnElementIntoViewStable(turnEl) {
+    if (!turnEl || !turnEl.isConnected) return;
+    exitInputMode();
+    if (turnEl.id) turboPinnedTurnId = turnEl.id;
+    unhideTurnElement(turnEl);
+    turnEl.scrollIntoView({ behavior: 'auto', block: 'center' });
+    setTimeout(() => {
+      if (!turnEl.isConnected) return;
+      unhideTurnElement(turnEl);
+      const rect = turnEl.getBoundingClientRect();
+      const vpH = window.innerHeight || 900;
+      const centerDelta = Math.abs((rect.top + rect.height / 2) - vpH / 2);
+      if (centerDelta > 80) {
+        turnEl.scrollIntoView({ behavior: 'auto', block: 'center' });
+      }
+      scheduleTurboFocusSync(220);
+    }, 120);
+
+    turnEl.classList.remove('ais-tk-pulse-highlight');
+    requestAnimationFrame(() => {
+      turnEl.classList.add('ais-tk-pulse-highlight');
+    });
+    setTimeout(() => {
+      turnEl.classList.remove('ais-tk-pulse-highlight');
+    }, 2800);
+  }
+
   function navigateToTurn(turnId) {
     exitInputMode();
     pruneMissingTurns();
@@ -1706,20 +1836,7 @@
       showToast('Сообщение с файлом было удалено');
       return;
     }
-
-    turboPinnedTurnId = turnId;
-    unhideTurnElement(turnEl);
-    turnEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    scheduleTurboFocusSync(350);
-
-    turnEl.classList.remove('ais-tk-pulse-highlight');
-    requestAnimationFrame(() => {
-      turnEl.classList.add('ais-tk-pulse-highlight');
-    });
-
-    setTimeout(() => {
-      turnEl.classList.remove('ais-tk-pulse-highlight');
-    }, 2800);
+    scrollTurnElementIntoViewStable(turnEl);
   }
 
   // ==========================================
@@ -2751,7 +2868,9 @@
   }
 
   function getTotalFileCount() {
-    return Math.max(fileRegistry.size, lastApiFileMeta.fileChunks.length, apiFilesList.length);
+    if (apiFilesList.length > 0) return apiFilesList.length;
+    if (lastApiFileMeta.fileChunks.length > 0) return lastApiFileMeta.fileChunks.length;
+    return fileRegistry.size;
   }
 
   function updateUiBadge() {
@@ -2851,11 +2970,8 @@
 
   function buildUnifiedFileList() {
     if (apiFilesList.length > 0) {
-      const nonTextTurns = typeof document !== 'undefined'
-        ? Array.from(document.querySelectorAll('ms-chat-turn:not(.text-chunk-host):not(.tool-activity-host)'))
-        : [];
       return apiFilesList.map((apiItem, idx) => {
-        const mappedTurnId = slotTurnIdMap.get(idx) || (nonTextTurns[idx] && nonTextTurns[idx].id) || '';
+        const mappedTurnId = slotTurnIdMap.get(idx) || '';
         const reg = mappedTurnId ? fileRegistry.get(mappedTurnId) : null;
         const domEl = mappedTurnId && typeof document !== 'undefined' ? document.getElementById(mappedTurnId) : null;
         const inDom = !!(domEl && domEl.querySelector && domEl.querySelector('ms-file-chunk, .file-chunk-container'));
@@ -2917,32 +3033,17 @@
       return;
     }
 
-    const nonTextTurns = document.querySelectorAll('ms-chat-turn:not(.text-chunk-host):not(.tool-activity-host)');
-    let targetTurn = nonTextTurns[item.slotIndex] || null;
-    if (!targetTurn) {
-      const allTurns = document.querySelectorAll('ms-chat-turn');
-      if (allTurns.length > 0 && lastApiFileMeta.totalChunks > 0) {
-        const approxIdx = Math.min(
-          allTurns.length - 1,
-          Math.max(0, Math.round((item.chunkIndex / lastApiFileMeta.totalChunks) * allTurns.length))
-        );
-        targetTurn = allTurns[approxIdx] || null;
-      }
+    applyApiNamesToRegistry();
+    const verifiedTurnId = slotTurnIdMap.get(item.slotIndex) || '';
+    if (verifiedTurnId && document.getElementById(verifiedTurnId)) {
+      navigateToTurn(verifiedTurnId);
+      renderList();
+      return;
     }
-    if (targetTurn) {
-      exitInputMode();
-      unhideTurnElement(targetTurn);
-      targetTurn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      targetTurn.classList.remove('ais-tk-pulse-highlight');
-      requestAnimationFrame(() => targetTurn.classList.add('ais-tk-pulse-highlight'));
-      setTimeout(() => targetTurn.classList.remove('ais-tk-pulse-highlight'), 2800);
-      setTimeout(() => {
-        scanVisibleDom();
-        scheduleTurboFocusSync(200);
-      }, 280);
-    } else {
-      showErrorBanner('Ход ещё не загружен в ленту — запустите «Досканировать DOM».');
-    }
+
+    showErrorBanner(
+      `Файл «${item.name}» пока виртуализирован или не сопоставлен в DOM — нажмите «Досканировать DOM».`
+    );
     renderList();
   }
 
@@ -3003,24 +3104,23 @@
     return fileItems.concat(msgItems);
   }
 
-  function findMessageTurnElement(item) {
-    if (typeof document === 'undefined' || !item) return null;
-    const allTurns = Array.from(document.querySelectorAll('ms-chat-turn'));
+  function findMessageTurnElement(item, allTurnsOverride) {
+    if (!item) return null;
+    const allTurns = Array.isArray(allTurnsOverride)
+      ? allTurnsOverride
+      : (typeof document !== 'undefined' ? Array.from(document.querySelectorAll('ms-chat-turn')) : []);
     if (allTurns.length === 0) return null;
-    if (apiTurnsList.length > 0 && allTurns.length === apiTurnsList.length && item.turnIndex >= 0 && allTurns[item.turnIndex]) {
-      return allTurns[item.turnIndex];
-    }
     const probe = String(item.preview || '').replace(/\s+/g, ' ').trim().slice(0, 48).toLowerCase();
-    if (probe) {
-      for (let i = 0; i < allTurns.length; i++) {
-        const turn = allTurns[i];
-        const isModel = isModelTurnElement(turn);
-        if ((item.role === 'Model') !== isModel) continue;
-        const txt = String(turn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (txt.includes(probe)) return turn;
-      }
+    if (!probe) return null;
+    for (let i = 0; i < allTurns.length; i++) {
+      const turn = allTurns[i];
+      if (!turn) continue;
+      const isModel = isModelTurnElement(turn);
+      if ((item.role === 'Model') !== isModel) continue;
+      const txt = String(turn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (txt && txt.includes(probe)) return turn;
     }
-    return allTurns[item.turnIndex] || null;
+    return null;
   }
 
   function removeFileItemFromState(item) {
@@ -3035,9 +3135,13 @@
           apiTurnsList[i].turnIndex = i;
         }
       }
+      scheduleApiResyncAfterDelete();
       return;
     }
-    if (item.turnId) fileRegistry.delete(item.turnId);
+    if (item.turnId) {
+      fileRegistry.delete(item.turnId);
+      apiNameByTurnId.delete(item.turnId);
+    }
     if (apiFilesList.length > 0) {
       const targetIdx = apiFilesList.findIndex(
         (f, idx) =>
@@ -3049,9 +3153,19 @@
         for (let i = 0; i < apiFilesList.length; i++) {
           apiFilesList[i].slotIndex = i;
         }
-        slotTurnIdMap.clear();
       }
     }
+    if (lastApiFileMeta.fileChunks.length > 0) {
+      const chunkIdx = lastApiFileMeta.fileChunks.findIndex(
+        (fc, idx) =>
+          (item.chunkIndex !== undefined && fc.chunkIndex === item.chunkIndex) ||
+          idx === item.slotIndex
+      );
+      if (chunkIdx !== -1) lastApiFileMeta.fileChunks.splice(chunkIdx, 1);
+    }
+    slotTurnIdMap.clear();
+    applyApiNamesToRegistry();
+    scheduleApiResyncAfterDelete();
   }
 
   async function waitForSelector(fn, tries = 10, delayMs = 45) {
@@ -3274,14 +3388,9 @@
         if (item.itemKind === 'message') {
           const el = findMessageTurnElement(item);
           if (el) {
-            exitInputMode();
-            unhideTurnElement(el);
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.remove('ais-tk-pulse-highlight');
-            requestAnimationFrame(() => el.classList.add('ais-tk-pulse-highlight'));
-            setTimeout(() => el.classList.remove('ais-tk-pulse-highlight'), 2800);
+            scrollTurnElementIntoViewStable(el);
           } else {
-            showErrorBanner('Сообщение ещё не загружено в DOM.');
+            showErrorBanner('Сообщение сейчас виртуализировано в DOM — прокрутите ленту ближе к нему.');
           }
         } else {
           navigateToFileItem(item);
@@ -4198,6 +4307,8 @@
       parseNumericTokens,
       extractModelName,
       matchDomTurnsToFileChunks,
+      matchApiFilesToSlotTurnIds,
+      findMessageTurnElement,
       evaluateDomCompatibility,
       parseRateLimitToast,
       getNextPacificMidnightTimestamp,
